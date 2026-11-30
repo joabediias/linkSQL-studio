@@ -2,7 +2,7 @@ name: Regressão federada de grande volume
 
 on:
   push:
-    branches: [feat/federado-grande-volume]
+    branches: [main, feat/federado-grande-volume]
   pull_request:
     branches: [main]
     paths:

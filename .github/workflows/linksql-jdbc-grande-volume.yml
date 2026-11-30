@@ -1,7 +1,7 @@
-name: LinkSQL JDBC experimental 0.7
+name: LinkSQL JDBC 0.7
 on:
   push:
-    branches: [feat/federado-grande-volume]
+    branches: [main, feat/federado-grande-volume]
 permissions:
   contents: read
 jobs:
@@ -20,10 +20,10 @@ jobs:
         run: .\ferramentas\gerar-linksql-jdbc.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: LinkSQL-JDBC-0.7-experimental
+          name: LinkSQL-JDBC-0.7
           path: target/linksql-jdbc/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
   federacao-mysql:
     runs-on: ubuntu-24.04
@@ -53,7 +53,7 @@ jobs:
           cache: maven
       - uses: actions/download-artifact@v4
         with:
-          name: LinkSQL-JDBC-0.7-experimental
+          name: LinkSQL-JDBC-0.7
           path: bundle
       - name: Obter driver MySQL externo
         run: mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy -Dartifact=com.mysql:mysql-connector-j:8.4.0 -DoutputDirectory=target/test-drivers

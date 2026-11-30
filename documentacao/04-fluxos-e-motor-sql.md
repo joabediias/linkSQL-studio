@@ -120,10 +120,18 @@ O JSON **não guarda senha**. Arquivos de sessão de versões antigas sem `defau
 
 ## 10. Exportação CSV
 
-`Main.exportCsv` coleta opções como separador, codificação, cabeçalho e aspas, e chama `CsvExportWriter.write` para serializar a **JTable exibida**. Para processos de exportação automatizados e grandes volumes, utilize o exportador SantySQL 5.3.7 com JDBC adequado ou um fluxo específico com streaming.
+`Main.exportCsv` coleta opções como separador, codificação, cabeçalho e aspas, e chama `CsvExportWriter.write` para serializar a **JTable exibida**. Para processos de exportação automatizados e grandes volumes, utilize o exportador SantySQL com LinkSQL JDBC 0.7 ou um fluxo específico com streaming.
 
 ## 11. Autenticação/DPAPI
 
-`ConnectionManagerDialog` salva parâmetros públicos em `connections.json`; a senha, quando o usuário autoriza lembrar, é tratada por `ConnectionVault` com DPAPI CurrentUser. O registro JDBC resolve essa credencial sob demanda, no primeiro acesso à origem. O LinkSQL JDBC 0.5 pode reutilizar a mesma proteção se for executado pelo **mesmo usuário do Windows**.
+`ConnectionManagerDialog` salva parâmetros públicos em `connections.json`; a senha, quando o usuário autoriza lembrar, é tratada por `ConnectionVault` com DPAPI CurrentUser. O registro JDBC resolve essa credencial sob demanda, no primeiro acesso à origem. O LinkSQL JDBC 0.7 pode reutilizar a mesma proteção se for executado pelo **mesmo usuário do Windows**.
 
 Não usar DPAPI no Windows não significa que se deva salvar a senha em JSON: deve-se utilizar outra forma segura de autenticação compatível com o ambiente.
+
+## 12. Motor DuckDB (4.1.0 / JDBC 0.7)
+
+O roteamento nativo continua prioritário. Calcite é o padrão e atende consultas multibanco. O modo DuckDB atende consultas federadas MySQL elegíveis, usando tabelas locais temporárias por execução. O modo automático considera DuckDB quando há pelo menos quatro origens MySQL e o SQL é elegível; outros casos permanecem no Calcite.
+
+A transferência aplica projeção e filtros conservadores, Appender quando compatível e streaming MySQL por padrão. A consulta original é executada localmente, preservando o ResultSet para o exportador. Agrupamentos complexos e transferências paralelas não foram delegados nesta versão.
+
+Configuração de referência: 768 MB e uma thread. Preferências podem ser ajustadas nas configurações do Studio; também existem propriedades JVM `linksql.duckdb.memory.mb`, `linksql.duckdb.threads` e `linksql.federated.engine`. Para investigar regressões no streaming, `-Dlinksql.duckdb.mysql.cursor=true` restaura o caminho de cursor anterior. Diagnóstico JDBC: `%USERPROFILE%\.linksql\logs\jdbc-desempenho.log`.

@@ -130,7 +130,7 @@ try {
         '-DincludeScope=runtime', "-DoutputDirectory=$lib")
     $dependencias = @(Get-ChildItem -LiteralPath $lib -Filter '*.jar' -File | Sort-Object Name)
     if ($dependencias.Count -eq 0) { throw 'Nenhuma dependencia runtime foi copiada. Verifique o pom.xml.' }
-    # Verificacoes locais obrigatorias antes de gerar os pacotes 4.0.0.
+    # Verificacoes locais obrigatorias antes de gerar os pacotes da versão atual.
     $classpathTestes = (Join-Path $pastaTarget 'test-classes') + ';' +
         (Join-Path $pastaTarget 'classes') + ';' + (Join-Path $lib '*')
     foreach ($teste in @('LinkSqlCoreRegressionTest', 'LinkSqlMigrationRegressionTest', 'LinkSqlRelease40RegressionTest')) {
@@ -187,8 +187,8 @@ try {
     Executar $jarExe @('--update', '--file', $jarDistribuicao, '--manifest', $manifesto)
 
     # Nao incluir nenhum JSON de conexoes no instalador (podem conter dados internos).
-    @'
-LinkSQL 4.0.0
+    @"
+LinkSQL $projectVersion
 - O arquivo de conexoes da versao instalada fica em:
   %USERPROFILE%\.linksql\config\connections.json
 - Configure suas conexoes pelo menu Conexoes > Gerenciar conexoes.
@@ -196,14 +196,14 @@ LinkSQL 4.0.0
   uso se nao houver credencial DPAPI valida ou variavel de ambiente.
 - Senhas lembradas ficam protegidas pelo Windows, nao em texto puro no JSON.
 - Historico, sessoes, preferencias e logs continuam no perfil do usuario.
-'@ | Set-Content -LiteralPath (Join-Path $entrada 'LEIA-ME.txt') -Encoding UTF8
+"@ | Set-Content -LiteralPath (Join-Path $entrada 'LEIA-ME.txt') -Encoding UTF8
 
     $icones = @()
     $icone = Join-Path $PSScriptRoot 'LinkSQL.ico'
     if (Test-Path $icone) { $icones = @('--icon', $icone) }
     # Modulos extras para JDBC, GUI e bibliotecas usadas pelo Calcite.
     $modulos = 'java.desktop,java.sql,java.naming,java.management,java.scripting,java.net.http,java.instrument,java.prefs,java.security.jgss,jdk.crypto.ec,jdk.unsupported,jdk.localedata'
-    $jpackageBase = @('--name', 'LinkSQL', '--app-version', '4.0.0',
+    $jpackageBase = @('--name', 'LinkSQL', '--app-version', $projectVersion,
         '--vendor', 'LinkSQL', '--input', $entrada,
         '--main-jar', $nomeJarDistribuicao, '--main-class', 'br.com.linksql.Main',
         '--java-options', '-Dlinksql.packaged=true',
@@ -217,7 +217,7 @@ LinkSQL 4.0.0
     Write-Host "Portatil criado: $executavel" -ForegroundColor Green
 
     if (!$SemZip) {
-        $zipPortatil = Join-Path $destino 'LinkSQL-4.0.0-portatil.zip'
+        $zipPortatil = Join-Path $destino ("LinkSQL-$projectVersion-portatil.zip")
         Compress-Archive -Path (Join-Path $destino 'LinkSQL') -DestinationPath $zipPortatil -CompressionLevel Optimal -Force
         Write-Host "ZIP portatil: $zipPortatil" -ForegroundColor Green
     }
@@ -237,11 +237,11 @@ LinkSQL 4.0.0
                     '--win-menu', '--win-shortcut', '--win-per-user-install', '--win-dir-chooser',
                     '--win-upgrade-uuid', '2eb6546d-303d-4b43-883b-516298db0270') + $jpackageBase)
                 Verificar-IdiomaMsi $installerWork
-                Write-Host 'Instalador Windows 4.0.0 em portugues do Brasil criado em target\distribuicao\.' -ForegroundColor Green
+                Write-Host "Instalador Windows $projectVersion em portugues do Brasil criado em target\distribuicao\." -ForegroundColor Green
             } catch {
                 Write-Warning "Nao foi possivel gerar o instalador EXE: $($_.Exception.Message)"
                 Write-Warning 'O EXE portatil ja esta pronto. O instalador nao foi validado; nao o distribua.'
-                $instaladorFalho = Join-Path $destino 'LinkSQL-4.0.0.exe'
+                $instaladorFalho = Join-Path $destino ("LinkSQL-$projectVersion.exe")
                 if (Test-Path $instaladorFalho) { Remove-Item -LiteralPath $instaladorFalho -Force }
                 throw
             }

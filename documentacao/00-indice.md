@@ -1,4 +1,4 @@
-# Documentação oficial — LinkSQL 3.3.1
+# Documentação oficial — LinkSQL 4.1.0
 
 **Objetivo:** explicar a aplicação de maneira que seja possível utilizá-la, apresentá-la e dar manutenção no código sem depender de conhecimento tácito de versões anteriores.
 
@@ -13,6 +13,10 @@
 | 07    | [Distribuição Windows](07-distribuicao-windows.md)             | Como gerar o LinkSQL.exe portátil e o instalador?                                   |
 | 08    | [Segurança e armazenamento](08-seguranca-e-dados.md)           | Onde ficam dados, credenciais, permissões e seus limites de proteção?               |
 | 09    | [Revisão do projeto e migração](09-revisao-projeto.md) | Quais arquivos saíram, o que foi renomeado e como migrar sem perder dados? |
+
+## Atualização 4.1.0
+
+Consulte o [changelog](../CHANGELOG.md) e a seção sobre DuckDB no [fluxo de execução](04-fluxos-e-motor-sql.md). Os capítulos históricos podem conter referências a versões anteriores.
 
 ## Como estudar
 

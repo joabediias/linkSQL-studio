@@ -487,7 +487,7 @@ public class Main {
   }
 
   private static void createUi() {
-    frame = new JFrame("LinkSQL Studio — 4.0.0");
+    frame = new JFrame("LinkSQL Studio — 4.1.0");
     LinkSqlAppIcon.apply(frame);
     frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     frame.addWindowListener(new WindowAdapter() {

@@ -354,6 +354,8 @@ final class DuckDbFederatedExecutor {
     Set<Table> reductions = duplicateInsensitiveTables(sql, registry.mysqlSourceNames());
     DuckDbWorkspace workspace = DuckDbWorkspace.open(parent, memoryMb, threads);
     try {
+      boolean cursorFetch = Boolean.getBoolean("linksql.duckdb.mysql.cursor");
+      progress.accept("DuckDB: leitura MySQL=" + (cursorFetch ? "cursor" : "streaming"));
       int ordinal = 0;
       for (Table table : tables) {
         long started = System.nanoTime();
@@ -374,6 +376,10 @@ final class DuckDbFederatedExecutor {
             remoteQuery = "SELECT DISTINCT " + remoteQuery.substring("SELECT ".length());
             progress.accept("DuckDB: redução remota de duplicatas para MIN/MAX — " + table.source() + "." + table.name());
           }
+          // Metadados já foram consumidos. O modo streaming do Connector/J
+          // evita materialização do cursor no MySQL e rodadas de FETCH por lote.
+          // Somente DuckDB: Calcite e roteamento nativo mantêm sua configuração.
+          if (!cursorFetch) st.setFetchSize(Integer.MIN_VALUE);
           try (ResultSet rows = st.executeQuery(remoteQuery)) {
             long ready = System.nanoTime();
             long count = DuckDbTableTransfer.copy(rows, workspace.connection(), table.source(), table.name(), cancelled);

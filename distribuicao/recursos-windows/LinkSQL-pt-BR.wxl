@@ -11,4 +11,5 @@
   <String Id="LinkSQL_ShortcutPromptDlgDesktopShortcutControlLabel">Criar atalho na área de trabalho</String>
   <String Id="LinkSQL_ShortcutPromptDlgStartMenuShortcutControlLabel">Criar atalho no menu Iniciar</String>
   <String Id="LinkSQL_InstallDirNotEmptyDlg_Title">Instalação do [ProductName]</String>
+  <String Id="LinkSQL_ContextMenuCommandLabel">Abrir com [ProductName]</String>
 </WixLocalization>

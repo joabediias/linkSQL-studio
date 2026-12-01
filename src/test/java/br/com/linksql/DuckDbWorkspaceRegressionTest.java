@@ -111,6 +111,45 @@ public final class DuckDbWorkspaceRegressionTest {
       throw new AssertionError("Origem não elegível deve permanecer no Calcite");
     if (!"calcite".equals(LinkSqlEmbeddedEngine.selectEngine("SELECT ID FROM A.T UNION ALL SELECT ID FROM B.T", "auto", four)))
       throw new AssertionError("Auto não deve transferir consultas pequenas indiscriminadamente");
+    // Simula um driver que expõe datas legadas inválidas como texto, mas mantém o tipo JDBC DATE.
+    for (boolean disableAppender : new boolean[]{false, true}) {
+      String property = "linksql.duckdb.disableAppender";
+      String previous = System.getProperty(property);
+      try (var source = DriverManager.getConnection("jdbc:duckdb:");
+           var target = DriverManager.getConnection("jdbc:duckdb:");
+           var st = source.createStatement();
+           var rows = st.executeQuery("SELECT * FROM (VALUES (1, '0000-00-00'), (2, '2026-11-30'), (3, '0001-01-01'), (4, NULL), (5, '2026-02-30')) t(id, nascimento)")) {
+        System.setProperty(property, Boolean.toString(disableAppender));
+        var originalMeta = rows.getMetaData();
+        var meta = (java.sql.ResultSetMetaData) java.lang.reflect.Proxy.newProxyInstance(
+            DuckDbWorkspaceRegressionTest.class.getClassLoader(), new Class<?>[]{java.sql.ResultSetMetaData.class},
+            (proxy, method, arguments) -> {
+              if (method.getName().equals("getColumnType") && Integer.valueOf(2).equals(arguments[0]))
+                return java.sql.Types.DATE;
+              try { return method.invoke(originalMeta, arguments); }
+              catch (java.lang.reflect.InvocationTargetException ex) { throw ex.getCause(); }
+            });
+        var legacy = (java.sql.ResultSet) java.lang.reflect.Proxy.newProxyInstance(
+            DuckDbWorkspaceRegressionTest.class.getClassLoader(), new Class<?>[]{java.sql.ResultSet.class},
+            (proxy, method, arguments) -> {
+              if (method.getName().equals("getMetaData")) return meta;
+              try { return method.invoke(rows, arguments); }
+              catch (java.lang.reflect.InvocationTargetException ex) { throw ex.getCause(); }
+            });
+        if (DuckDbTableTransfer.copy(legacy, target, "origem", "datas", () -> false) != 5)
+          throw new AssertionError("Transferência de datas incompleta");
+        try (var q = target.createStatement();
+             var result = q.executeQuery("SELECT CAST(nascimento AS VARCHAR) FROM origem.datas ORDER BY id")) {
+          for (String expected : new String[]{null, "2026-11-30", "0001-01-01", null, null}) {
+            if (!result.next() || !java.util.Objects.equals(expected, result.getString(1)))
+              throw new AssertionError("Conversão de data incorreta; appender desabilitado: " + disableAppender);
+          }
+          if (result.next()) throw new AssertionError("Linhas extras na transferência");
+        }
+      } finally {
+        if (previous == null) System.clearProperty(property); else System.setProperty(property, previous);
+      }
+    }
     var dir = Files.createTempDirectory("linksql-duckdb-test-");
     try {
       var csv = dir.resolve("resultado.csv");

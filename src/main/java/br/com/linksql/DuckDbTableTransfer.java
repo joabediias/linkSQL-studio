@@ -17,7 +17,8 @@ final class DuckDbTableTransfer {
     for (int i = 1; i <= width; i++) {
       if (i > 1) { ddl.append(", "); insert.append(", "); }
       ddl.append(ident(meta.getColumnLabel(i))).append(" ").append(type(meta, i));
-      insert.append("?");
+      int jdbcType = meta.getColumnType(i);
+      insert.append(isTemporal(jdbcType) ? "TRY_CAST(? AS " + type(meta, i) + ")" : "?");
     }
     try (Statement stmt = target.createStatement()) {
       stmt.execute("CREATE SCHEMA IF NOT EXISTS " + ident(schema));
@@ -38,7 +39,7 @@ final class DuckDbTableTransfer {
         String sqlType = type(meta, i);
         boolean convert = requiresCast(meta.getColumnType(i));
         stageDdl.add(column + " " + (convert ? "VARCHAR" : sqlType));
-        expressions.add(convert ? "CAST(" + column + " AS " + sqlType + ")" : column);
+        expressions.add(convert ? castFunction(meta.getColumnType(i)) + "(" + column + " AS " + sqlType + ")" : column);
       }
       try (Statement st = target.createStatement()) {
         st.execute("CREATE TABLE " + stageName + " (" + stageDdl + ")");
@@ -83,6 +84,14 @@ final class DuckDbTableTransfer {
       try { target.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
       throw ex;
     } finally { target.setAutoCommit(true); }
+  }
+
+  private static boolean isTemporal(int type) {
+    return type == Types.DATE || type == Types.TIME || type == Types.TIMESTAMP;
+  }
+
+  private static String castFunction(int type) {
+    return isTemporal(type) ? "TRY_CAST" : "CAST";
   }
 
   private static boolean requiresCast(int type) {
